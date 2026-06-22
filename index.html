@@ -106,6 +106,12 @@
       box-shadow: 0 12px 24px rgba(241, 119, 98, 0.22);
     }
 
+    .button:disabled {
+      cursor: not-allowed;
+      opacity: 0.72;
+      box-shadow: none;
+    }
+
     .button.secondary {
       color: var(--teal);
       background: var(--white);
@@ -487,6 +493,29 @@
       resize: vertical;
     }
 
+    .form-status {
+      display: none;
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 750;
+    }
+
+    .form-status.is-visible {
+      display: block;
+    }
+
+    .form-status.success {
+      color: #1f5d45;
+      background: rgba(191, 230, 216, 0.52);
+    }
+
+    .form-status.error {
+      color: #a33c2d;
+      background: rgba(241, 119, 98, 0.14);
+    }
+
     .full {
       grid-column: 1 / -1;
     }
@@ -847,18 +876,18 @@
           </ul>
         </div>
         <div class="booking-panel">
-          <form>
+          <form id="booking-form">
             <label>
               家长姓名
-              <input type="text" placeholder="例如：李女士" />
+              <input name="parentName" type="text" placeholder="例如：李女士" required />
             </label>
             <label>
               联系电话
-              <input type="tel" placeholder="请输入手机号" />
+              <input name="phone" type="tel" placeholder="请输入手机号" required />
             </label>
             <label>
               宠物类型
-              <select>
+              <select name="petType" required>
                 <option>猫咪</option>
                 <option>小型犬</option>
                 <option>中型犬</option>
@@ -867,7 +896,7 @@
             </label>
             <label>
               预约服务
-              <select>
+              <select name="serviceType" required>
                 <option>基础洁净洗护</option>
                 <option>造型精修</option>
                 <option>皮毛养护</option>
@@ -876,9 +905,10 @@
             </label>
             <label class="full">
               备注
-              <textarea placeholder="毛结、怕水、皮肤敏感、是否第一次到店等"></textarea>
+              <textarea name="note" placeholder="毛结、怕水、皮肤敏感、是否第一次到店等"></textarea>
             </label>
-            <button class="button full" type="button">提交预约信息</button>
+            <button class="button full" type="submit">提交预约信息</button>
+            <p class="form-status full" id="booking-status" role="status" aria-live="polite"></p>
           </form>
         </div>
       </div>
@@ -914,5 +944,59 @@
       <span>营业时间 10:00-21:00｜城市花园路 88 号｜021-8888-6688</span>
     </div>
   </footer>
+  <script>
+    const bookingForm = document.querySelector("#booking-form");
+    const bookingStatus = document.querySelector("#booking-status");
+    const submitButton = bookingForm.querySelector("button[type='submit']");
+
+    function showBookingStatus(message, type) {
+      bookingStatus.textContent = message;
+      bookingStatus.className = `form-status full is-visible ${type}`;
+    }
+
+    bookingForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      if (!bookingForm.reportValidity()) {
+        return;
+      }
+
+      const formData = new FormData(bookingForm);
+      const payload = {
+        parentName: formData.get("parentName").trim(),
+        phone: formData.get("phone").trim(),
+        petType: formData.get("petType"),
+        serviceType: formData.get("serviceType"),
+        note: formData.get("note").trim(),
+      };
+
+      submitButton.disabled = true;
+      submitButton.textContent = "提交中...";
+      showBookingStatus("正在提交预约信息，请稍候。", "success");
+
+      try {
+        const response = await fetch("/api/appointments", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || "预约提交失败，请稍后再试。");
+        }
+
+        bookingForm.reset();
+        showBookingStatus("预约信息已提交，我们会尽快联系你确认档期。", "success");
+      } catch (error) {
+        showBookingStatus(error.message, "error");
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "提交预约信息";
+      }
+    });
+  </script>
 </body>
 </html>

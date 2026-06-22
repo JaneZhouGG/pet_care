@@ -9,10 +9,13 @@
 
 # Dependencies
 node_modules/
+.netlify/
+.pnpm-store/
 
 # Build outputs
 dist/
 build/
+public/
 .next/
 .nuxt/
 coverage/
